@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>탐지 이미지 기록</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f4f7fb;
+      color: #1f2937;
+    }
+
+    .page {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .shell {
+      background: #eef3f9;
+      border: 1px solid #d9e3f0;
+      border-radius: 28px;
+      padding: 24px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .title {
+      font-size: 30px;
+      font-weight: 800;
+      color: #1e293b;
+    }
+
+    .sub {
+      font-size: 14px;
+      color: #64748b;
+      margin-top: 6px;
+    }
+
+    .back-btn {
+      border: none;
+      background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+      color: white;
+      padding: 12px 18px;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 10px 22px rgba(37, 99, 235, 0.22);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      background: #ffffff;
+      border: 1px solid #dbe5f0;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+
+    .card img {
+      width: 100%;
+      height: 220px;
+      object-fit: cover;
+      display: block;
+      background: #edf4fb;
+    }
+
+    .card-body {
+      padding: 14px;
+    }
+
+    .filename {
+      font-size: 14px;
+      font-weight: 800;
+      color: #1e293b;
+      word-break: break-all;
+      margin-bottom: 8px;
+    }
+
+    .time {
+      font-size: 13px;
+      color: #64748b;
+    }
+
+    .empty {
+      padding: 40px 10px;
+      text-align: center;
+      color: #64748b;
+      font-weight: 700;
+      font-size: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="shell">
+      <div class="top-bar">
+        <div>
+          <div class="title">탐지 이미지 기록</div>
+          <div class="sub">프로그램 실행 후 저장된 탐지 이미지 전체 목록</div>
+        </div>
+        <button class="back-btn" onclick="location.href='/dashboard'">대시보드로 돌아가기</button>
+      </div>
+
+      <div id="grid" class="grid"></div>
+      <div id="empty" class="empty" style="display:none;">저장된 탐지 이미지가 없습니다.</div>
+    </div>
+  </div>
+
+  <script>
+    async function checkSession() {
+      try {
+        const res = await fetch("/api/session");
+        const data = await res.json();
+
+        if (!data.logged_in) {
+          window.location.href = "/login";
+          return false;
+        }
+
+        return true;
+      } catch (e) {
+        window.location.href = "/login";
+        return false;
+      }
+    }
+
+    async function loadGallery() {
+      const ok = await checkSession();
+      if (!ok) return;
+
+      try {
+        const res = await fetch("/api/webcam_gallery");
+        const data = await res.json();
+
+        const grid = document.getElementById("grid");
+        const empty = document.getElementById("empty");
+        grid.innerHTML = "";
+
+        if (!res.ok || !data.ok) {
+          empty.style.display = "block";
+          return;
+        }
+
+        const images = data.images || [];
+
+        if (images.length === 0) {
+          empty.style.display = "block";
+          return;
+        }
+
+        empty.style.display = "none";
+
+        images.forEach(item => {
+          const card = document.createElement("div");
+          card.className = "card";
+
+          card.innerHTML = `
+            <img src="/snapshot/webcam/${encodeURIComponent(item.filename)}" alt="${item.filename}" />
+            <div class="card-body">
+              <div class="filename">${item.filename}</div>
+              <div class="time">${item.time_str}</div>
+            </div>
+          `;
+
+          grid.appendChild(card);
+        });
+      } catch (e) {
+        document.getElementById("empty").style.display = "block";
+      }
+    }
+
+    loadGallery();
+  </script>
+</body>
+</html>
